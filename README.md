@@ -27,8 +27,8 @@
 
 ### 1. 多网盘同步与 STRM 自动化
 - **六大主流网盘直连**：原生支持 **115 网盘**、**123 云盘**、**阿里云盘**、**夸克网盘**、**天翼云盘**、**光鸭云盘** 及 **CloudDrive2 (gRPC 实时监听)**。
-- **高效安全的目录树同步**：支持 115 快速目录树同步、123 导出同步与本地挂载增量同步，流式有界批处理与分账号节流保护，支持本地软链接与本地/HTTP `.strm` 生成，兼顾速度与防风控安全。
-- **创删防误删护栏**：挂载根存活校验、FUSE 轮询抖动冻结、115/123 延迟结算队列，严防掉盘或目录树导出异常导致的误删库。
+- **高效安全的目录树同步**：支持 115 目录树同步、123 目录树同步与本地挂载增量同步，支持本地软链接与本地/HTTP `.strm` 生成，兼顾大库同步效率与稳定性。
+- **挂载保护与删除熔断护栏**：内置挂载健康检查与删除熔断保护，遇到掉盘、挂载异常或目录树异常时自动暂停清理，防止误删本地媒体库。
 
 ### 2. 智能识别、归档刮削与权重洗版
 - **高精度命名引擎**：融合 Rebulk、GuessIt、Anitopy 与 AI 辅助识别，精准提取片名、年份、季集、分辨率、杜比视界、HDR、音轨、特效字幕等 40+ 维媒体属性。
@@ -84,28 +84,33 @@
 
 ## 🚀 快速部署（Docker Compose）
 
-使用官方双架构镜像 `shenxianmq/symedia`（`linux/amd64` / `linux/arm64`）：
+使用官方双架构镜像 `shenxianmq/symedia`（`linux/amd64` / `linux/arm64`；正式通道 `latest`，测试尝鲜通道 `beta`，具体版本通道以官方公告为准）。新安装需准备有效激活码 `LICENSE_KEY` 并映射宿主机 Docker 套接字（只读）：
 
 ```yaml
 services:
   symedia:
     image: shenxianmq/symedia:latest
     container_name: symedia
-    restart: unless-stopped
-    ports:
-      - "8095:8095"
+    restart: always
+    network_mode: host
     environment:
       - TZ=Asia/Shanghai
-      - PUID=0
-      - PGID=0
+      - LICENSE_KEY=<你的激活码>
+      - NO_PROXY=localhost,127.0.0.1,::1,172.17.0.1
+      - SA_2FA=false
     volumes:
-      - ./config:/app/Symedia/config
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./config:/app/config
+      - ./CloudNAS:/CloudNAS:rslave   # 飞牛 fnOS 请改为 :rshared
       - ./media:/media
 ```
 
-启动后访问 `http://<你的设备IP>:8095` 即可进入 Web 管理界面。更多详细配置与插件教程请查阅官方文档：
+> 提示：使用 `network_mode: host` 时无需配置 `ports`，服务默认监听 `8095` 端口；切勿将配置目录挂载到旧路径，现行容器统一持久化到 `/app/config`。
 
-- 📚 **官方 Wiki**：[https://www.symedia.top](https://www.symedia.top)
+启动后访问 `http://<你的设备IP>:8095` 即可进入 Web 管理界面。更多详细配置与插件教程请查阅官方网站与文档：
+
+- 🌐 **官方网站**：[https://www.symedia.top](https://www.symedia.top)
+- 📚 **官方 Wiki**：[https://wiki.symedia.top](https://wiki.symedia.top)
 
 ---
 
